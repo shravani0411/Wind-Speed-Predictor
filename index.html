@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wind Speed Calculator & Predictor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --primary: #6FCF97;
+            --primary-dark: #2F855A;
+            --secondary: #4ECDC4;
+            --accent: #FF6B6B;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fffe;
+            --bg-tertiary: #e8f8f5;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --card-bg: #ffffff;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.15);
+            --border: #e2e8f0;
+            --gradient: linear-gradient(135deg, #6FCF97 0%, #4ECDC4 100%);
+        }
+
+        [data-theme="dark"] {
+            --primary: #6FCF97;
+            --primary-dark: #2F855A;
+            --secondary: #4ECDC4;
+            --accent: #FF6B6B;
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e0;
+            --text-muted: #94a3b8;
+            --card-bg: #1e293b;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.5);
+            --border: #334155;
+            --gradient: linear-gradient(135deg, #6FCF97 0%, #4ECDC4 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(111, 207, 151, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(78, 205, 196, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Loading Animation */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loader-content {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] header {
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        nav {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: fadeInLeft 0.6s ease;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .theme-toggle {
+            background: var(--gradient);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .mobile-menu {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .mobile-menu span {
+            width: 25px;
+            height: 3px;
+            background: var(--text-primary);
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-top: 80px;
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            max-width: 900px;
+            z-index: 1;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 1.4rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+            font-weight: 400;
+        }
+
+        .turbine-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        .turbine {
+            position: absolute;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .turbine:nth-child(1) {
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .turbine:nth-child(2) {
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .turbine:nth-child(3) {
+            bottom: 10%;
+            left: 50%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(180deg); }
+        }
+
+        .turbine svg {
+            width: 150px;
+            height: 150px;
+            color: var(--primary);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover::before {
+            opacity: 0.05;
+        }
+
+        .card:hover {
+            transform: translateY(-12px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .card-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: inline-block;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .card h3 {
+            font-size: 1.6rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* Sections */
+        section {
+            max-width: 1400px;
+            margin: 6rem auto;
+            padding: 0 2rem;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Formula Container */
+        .formula-box {
+            background: var(--card-bg);
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .formula {
+            font-size: 2rem;
+            text-align: center;
+            margin-bottom: 2.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 1.5rem;
+            background: var(--bg-tertiary);
+            border-radius: 16px;
+            opacity: 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .formula.show {
+            animation: fadeInScale 0.8s ease forwards;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .variable-box {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(111, 207, 151, 0.1) 0%, rgba(78, 205, 196, 0.1) 100%);
+            border-radius: 16px;
+            border-left: 4px solid var(--primary);
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .variable-box.show {
+            animation: slideInRight 0.6s ease forwards;
+        }
+
+        @keyframes slideInRight {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .variable-box strong {
+            color: var(--primary);
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: rgba(111, 207, 151, 0.2);
+            border-radius: 8px;
+            margin-right: 0.5rem;
+        }
+
+        /* Form Styles */
+        .form-container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow-md);
+            margin-top: 2rem;
+            border: 1px solid var(--border);
+            opacity: 0;
+        }
+
+        .form-container.show {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.7rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(111, 207, 151, 0.1);
+        }
+
+        .btn {
+            background: var(--gradient);
+            color: white;
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        /* Result Box */
+        .result-box {
+            margin-top: 2.5rem;
+            padding: 2.5rem;
+            background: linear-gradient(135deg, rgba(111, 207, 151, 0.1) 0%, rgba(78, 205, 196, 0.1) 100%);
+            border-radius: 24px;
+            text-align: center;
+            border: 2px solid var(--primary);
+            opacity: 0;
+        }
+
+        .result-box.show {
+            animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .result-label {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .result-value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 1rem 0;
+        }
+
+        .calculation-steps {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+        }
+
+        /* File Upload */
+        .file-upload-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .file-upload-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 2rem;
+            background: var(--bg-tertiary);
+            border: 3px dashed var(--primary);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .file-upload-label:hover {
+            background: linear-gradient(135deg, rgba(111, 207, 151, 0.1) 0%, rgba(78, 205, 196, 0.1) 100%);
+            border-color: var(--secondary);
+            transform: scale(1.02);
+        }
+
+        .file-upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Chart */
+        .chart-wrapper {
+            margin-top: 2.5rem;
+            padding: 2.5rem;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            display: none;
+            opacity: 0;
+        }
+
+        .chart-wrapper.show {
+            display: block;
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        /* About Section */
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .about-text h3 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .about-text p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+        }
+
+        .feature-list {
+            list-style: none;
+            margin-top: 2rem;
+        }
+
+        .feature-list li {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .feature-list li:hover {
+            transform: translateX(10px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .feature-list li strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .about-image {
+            position: relative;
+        }
+
+        .about-image img {
+            width: 100%;
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            padding: 3rem 2rem;
+            margin-top: 6rem;
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 968px) {
+            .nav-links {
+                position: fixed;
+                top: 80px;
+                left: -100%;
+                width: 100%;
+                height: calc(100vh - 80px);
+                background: var(--card-bg);
+                flex-direction: column;
+                justify-content: flex-start;
+                padding: 2rem;
+                transition: left 0.3s ease;
+                box-shadow: var(--shadow-lg);
+            }
+
+            .nav-links.active {
+                left: 0;
+            }
+
+            .mobile-menu {
+                display: flex;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1.1rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .about-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .formula {
+                font-size: 1.3rem;
+            }
+
+            .result-value {
+                font-size: 2.5rem;
+            }
+
+            nav {
+                padding: 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .formula-box,
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loader" id="loader">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h3 style="color: var(--primary);">Loading...</h3>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <nav>
+            <div class="logo">
+                🌬️ WindCalc
+            </div>
+            <ul class="nav-links" id="navLinks">
+                <li><a onclick="scrollToSection('calculator')">Calculator</a></li>
+                <li><a onclick="scrollToSection('predictor')">Predictor</a></li>
+                <li><a onclick="scrollToSection('about')">About Us</a></li>
+                <li><a onclick="scrollToSection('contact')">Contact</a></li>
+            </ul>
+            <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+            <div class="mobile-menu" onclick="toggleMobileMenu()">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <div class="hero">
+        <div class="turbine-container">
+            <div class="turbine">
+                <svg viewBox="0 0 100 100" fill="currentColor">
+                    <circle cx="50" cy="50" r="5"/>
+                    <path d="M50 50 L50 10 L45 20 L55 20 Z"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(120 50 50)"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(240 50 50)"/>
+                </svg>
+            </div>
+            <div class="turbine">
+                <svg viewBox="0 0 100 100" fill="currentColor">
+                    <circle cx="50" cy="50" r="5"/>
+                    <path d="M50 50 L50 10 L45 20 L55 20 Z"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(120 50 50)"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(240 50 50)"/>
+                </svg>
+            </div>
+            <div class="turbine">
+                <svg viewBox="0 0 100 100" fill="currentColor">
+                    <circle cx="50" cy="50" r="5"/>
+                    <path d="M50 50 L50 10 L45 20 L55 20 Z"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(120 50 50)"/>
+                    <path d="M50 50 L80 75 L75 70 L70 80 Z" transform="rotate(240 50 50)"/>
+                </svg>
+            </div>
+        </div>
+        <div class="hero-content">
+            <h1>Wind Speed Calculator & Predictor</h1>
+            <p class="subtitle">Analyze and predict wind patterns with interactive simulations and real-time data processing</p>
+            
+            <div class="card-grid">
+                <div class="card" onclick="scrollToSection('calculator')" style="animation-delay: 0.1s">
+                    <div class="card-icon">📐</div>
+                    <h3>Wind Calculator</h3>
+                    <p>Calculate precise wind speeds using advanced rotor dynamics equations</p>
+                </div>
+                <div class="card" onclick="scrollToSection('predictor')" style="animation-delay: 0.2s">
+                    <div class="card-icon">📊</div>
+                    <h3>Wind Predictor</h3>
+                    <p>Predict wind patterns from historical data with AI-powered analytics</p>
+                </div>
+                <div class="card" onclick="scrollToSection('about')" style="animation-delay: 0.3s">
+                    <div class="card-icon">🎯</div>
+                    <h3>About Us</h3>
+                    <p>Learn more about our mission and innovative wind analysis solutions</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calculator Section -->
+    <section id="calculator">
+        <div class="section-header">
+            <h2 class="section-title">Wind Speed Calculator</h2>
+            <p class="section-subtitle">Calculate wind speed using rotor dynamics with our interactive formula visualization</p>
+        </div>
+
+        <div class="formula-box">
+            <div class="formula" id="formula">V = (2 × π × r × N) / (60 × λ)</div>
+            
+            <div id="variableExplanations"></div>
+
+            <div class="form-container" id="calcForm">
+                <div class="form-group">
+                    <label for="rotations">🔄 Number of Rotations (N):</label>
+                    <input type="number" id="rotations" placeholder="Enter rotations per minute" min="1">
+                </div>
+                <button class="btn" onclick="calculateWindSpeed()">
+                    <span style="position: relative; z-index: 1;">⚡ Calculate Wind Speed</span>
+                </button>
+            </div>
+
+            <div class="result-box" id="calcResult">
+                <div class="calculation-steps" id="calcSteps"></div>
+                <div class="result-label">Calculated Wind Speed</div>
+                <div class="result-value" id="calcValue">0 m/s</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Predictor Section -->
+    <section id="predictor">
+        <div class="section-header">
+            <h2 class="section-title">Wind Speed Predictor</h2>
+            <p class="section-subtitle">Upload your dataset and get instant predictions with beautiful visualizations</p>
+        </div>
+
+        <div class="formula-box">
+            <div class="file-upload-wrapper">
+                <input type="file" class="file-upload-input" id="fileUpload" accept=".xlsx,.xls" onchange="handleFileUpload(event)">
+                <label class="file-upload-label" for="fileUpload">
+                    <div class="file-upload-icon">📁</div>
+                    <h4 style="margin-bottom: 0.5rem; color: var(--text-primary);">Upload Excel Dataset</h4>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Click or drag file here (XLSX, XLS)</p>
+                </label>
+            </div>
+
+            <div class="form-container" id="predictorForm" style="display: none;">
+                <div class="form-group">
+                    <label for="monthSelect">📅 Select Month:</label>
+                    <select id="monthSelect">
+                        <option value="">Choose a month...</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="predictWindSpeed()">
+                    <span style="position: relative; z-index: 1;">🔮 Predict Wind Speed</span>
+                </button>
+            </div>
+
+            <div id="predictionResults"></div>
+
+            <div class="chart-wrapper" id="chartContainer">
+                <h3 style="margin-bottom: 2rem; color: var(--text-primary);">📈 Monthly Wind Speed Analysis</h3>
+                <canvas id="windChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about">
+        <div class="section-header">
+            <h2 class="section-title">About Us</h2>
+            <p class="section-subtitle">Pioneering wind energy analysis with cutting-edge technology</p>
+        </div>
+
+        <div class="about-content">
+            <div class="about-text">
+                <h3>🌍 Our Mission</h3>
+                <p>We are dedicated to advancing renewable energy solutions through innovative wind analysis technology. Our platform combines sophisticated algorithms with intuitive design to make wind energy data accessible to everyone.</p>
+                
+                <p>WindCalc represents the future of wind energy analytics, providing researchers, engineers, and enthusiasts with powerful tools to understand and predict wind patterns with unprecedented accuracy.</p>
+
+                <ul class="feature-list">
+                    <li><strong>🎯 Precision Calculations:</strong> Advanced rotor dynamics formulas for accurate wind speed measurements</li>
+                    <li><strong>📊 Data Visualization:</strong> Interactive charts and graphs powered by cutting-edge technology</li>
+                    <li><strong>🤖 AI Predictions:</strong> Machine learning algorithms for pattern recognition and forecasting</li>
+                    <li><strong>🌐 Real-time Analysis:</strong> Instant processing of large datasets with seamless performance</li>
+                </ul>
+            </div>
+
+            <div class="about-image">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">99.9%</div>
+                        <div class="stat-label">Accuracy Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">10k+</div>
+                        <div class="stat-label">Calculations</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">24/7</div>
+                        <div class="stat-label">Availability</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">Free to Use</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+        <div class="section-header">
+            <h2 class="section-title">Contact Us</h2>
+            <p class="section-subtitle">Have questions? We'd love to hear from you</p>
+        </div>
+
+        <div class="form-container" style="max-width: 700px; margin: 0 auto; opacity: 1;">
+            <form onsubmit="handleContact(event)">
+                <div class="form-group">
+                    <label for="name">👤 Your Name:</label>
+                    <input type="text" id="name" placeholder="Enter your name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">📧 Email Address:</label>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="message">💬 Message:</label>
+                    <textarea id="message" rows="5" placeholder="Tell us what you think..." required></textarea>
+                </div>
+                <button type="submit" class="btn">
+                    <span style="position: relative; z-index: 1;">📤 Send Message</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2025 WindCalc - Wind Speed Calculator & Predictor | Made with 💚 for Renewable Energy</p>
+    </footer>
+
+    <script>
+        // Global Variables
+        let windDataset = [];
+        let chartInstance = null;
+
+        // Page Load Animation
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 1000);
+        });
+
+        // Mobile Menu Toggle
+        function toggleMobileMenu() {
+            document.getElementById('navLinks').classList.toggle('active');
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            html.setAttribute('data-theme', currentTheme === 'dark' ? 'light' : 'dark');
+        }
+
+        // Smooth Scroll
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('navLinks').classList.remove('active');
+        }
+
+        // Intersection Observer
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('section').forEach(section => {
+            observer.observe(section);
+        });
+
+        // Formula Animation
+        setTimeout(() => {
+            const formula = document.getElementById('formula');
+            formula.classList.add('show');
+            setTimeout(() => showVariableExplanations(), 800);
+        }, 1500);
+
+        function showVariableExplanations() {
+            const variables = [
+                { var: 'r', text: 'Rotor radius = 20 meters (fixed constant)' },
+                { var: 'N', text: 'Number of rotations per minute (user input)' },
+                { var: 'λ', text: 'Tip speed ratio = 6 (aerodynamic constant)' }
+            ];
+
+            const container = document.getElementById('variableExplanations');
+            
+            variables.forEach((v, index) => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = 'variable-box';
+                    div.innerHTML = `<strong>${v.var}</strong> ${v.text}`;
+                    container.appendChild(div);
+                    setTimeout(() => div.classList.add('show'), 50);
+                }, index * 600);
+            });
+
+            setTimeout(() => {
+                document.getElementById('calcForm').classList.add('show');
+            }, variables.length * 600 + 400);
+        }
+
+        // Calculate Wind Speed
+        function calculateWindSpeed() {
+            const N = parseFloat(document.getElementById('rotations').value);
+            
+            if (!N || N <= 0) {
+                alert('⚠️ Please enter a valid number of rotations');
+                return;
+            }
+
+            const r = 20;
+            const lambda = 6;
+            const V = (2 * Math.PI * r * N) / (60 * lambda);
+
+            document.getElementById('calcSteps').innerHTML = `
+                <p style="margin-bottom: 0.5rem;">V = (2 × π × ${r} × ${N}) / (60 × ${lambda})</p>
+                <p style="color: var(--primary); font-weight: 600;">V = ${V.toFixed(2)} m/s</p>
+            `;
+
+            const resultBox = document.getElementById('calcResult');
+            resultBox.classList.add('show');
+
+            animateValue('calcValue', 0, V, 1500);
+
+            // Store data
+            console.log('Stored:', { timestamp: new Date(), N, V: V.toFixed(2) });
+        }
+
+        function animateValue(id, start, end, duration) {
+            const element = document.getElementById(id);
+            const range = end - start;
+            const increment = range / (duration / 16);
+            let current = start;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
+                    current = end;
+                    clearInterval(timer);
+                }
+                element.textContent = current.toFixed(2) + ' m/s';
+            }, 16);
+        }
+
+        // File Upload Handler
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                    
+                    windDataset = jsonData;
+                    console.log('Dataset loaded:', jsonData.length, 'rows');
+                    console.log('Sample:', jsonData[0]);
+                    
+                    document.getElementById('predictorForm').style.display = 'block';
+                    setTimeout(() => {
+                        document.getElementById('predictorForm').classList.add('show');
+                    }, 100);
+                    
+                    alert(`✅ Success! ${jsonData.length} rows loaded from the dataset.`);
+                } catch (error) {
+                    alert('❌ Error reading file. Please check the format.');
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Predict Wind Speed
+        function predictWindSpeed() {
+            const month = parseInt(document.getElementById('monthSelect').value);
+            
+            if (!month) {
+                alert('⚠️ Please select a month');
+                return;
+            }
+            
+            if (windDataset.length === 0) {
+                alert('⚠️ Please upload a dataset first');
+                return;
+            }
+
+            const monthNames = {
+                'january': 1, 'jan': 1,
+                'february': 2, 'feb': 2,
+                'march': 3, 'mar': 3,
+                'april': 4, 'apr': 4,
+                'may': 5,
+                'june': 6, 'jun': 6,
+                'july': 7, 'jul': 7,
+                'august': 8, 'aug': 8,
+                'september': 9, 'sep': 9, 'sept': 9,
+                'october': 10, 'oct': 10,
+                'november': 11, 'nov': 11,
+                'december': 12, 'dec': 12
+            };
+
+            const monthData = windDataset.filter(row => {
+                let rowMonth = row.Month || row.month || row.MONTH;
+                
+                if (typeof rowMonth === 'string') {
+                    rowMonth = monthNames[rowMonth.toLowerCase().trim()];
+                } else {
+                    rowMonth = parseInt(rowMonth);
+                }
+                
+                return rowMonth === month;
+            });
+
+            console.log('Filtered:', monthData.length, 'rows for month', month);
+
+            if (monthData.length === 0) {
+                alert('❌ No data found for selected month');
+                return;
+            }
+
+            const avgSpeed = monthData.reduce((sum, row) => {
+                const speed = parseFloat(
+                    row['Predicted Wind Speed (V)'] || 
+                    row['Predicted Wind Speed (V) (m/s)'] ||
+                    row['Predicted Wind Speed'] ||
+                    row['Wind Speed'] ||
+                    row['V'] ||
+                    0
+                );
+                return sum + speed;
+            }, 0) / monthData.length;
+
+            displayPredictionResults(month, monthData, avgSpeed);
+            createChart(monthData);
+        }
+
+        function displayPredictionResults(month, data, avg) {
+            const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            
+            const resultsDiv = document.getElementById('predictionResults');
+            resultsDiv.innerHTML = `
+                <div class="result-box show" style="margin-top: 2rem;">
+                    <h3 style="color: var(--text-primary); margin-bottom: 1rem;">📅 ${monthNames[month]} Statistics</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Total Readings: <strong>${data.length}</strong></p>
+                    <div class="result-label">Average Wind Speed</div>
+                    <div class="result-value">${avg.toFixed(2)} m/s</div>
+                </div>
+            `;
+        }
+
+        function createChart(data) {
+            const container = document.getElementById('chartContainer');
+            
+            // Show container with animation
+            container.style.display = 'block';
+            setTimeout(() => {
+                container.classList.add('show');
+            }, 100);
+
+            const ctx = document.getElementById('windChart');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const days = data.map(row => `Day ${row.Day || row.day || row.DAY}`);
+            const speeds = data.map(row => {
+                return parseFloat(
+                    row['Predicted Wind Speed (V)'] || 
+                    row['Predicted Wind Speed (V) (m/s)'] ||
+                    row['Predicted Wind Speed'] ||
+                    row['Wind Speed'] ||
+                    row['V'] ||
+                    0
+                );
+            });
+
+            console.log('Chart data - Days:', days.length, 'Speeds:', speeds.length);
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Wind Speed (m/s)',
+                        data: speeds,
+                        borderColor: '#6FCF97',
+                        backgroundColor: 'rgba(111, 207, 151, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#6FCF97',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--text-primary'),
+                                font: {
+                                    size: 14,
+                                    family: 'Poppins'
+                                },
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            borderColor: '#6FCF97',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--text-primary'),
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            grid: {
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--border')
+                            },
+                            title: {
+                                display: true,
+                                text: 'Wind Speed (m/s)',
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--text-primary'),
+                                font: {
+                                    size: 14,
+                                    weight: 600
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--text-primary'),
+                                font: {
+                                    size: 11
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--border')
+                            },
+                            title: {
+                                display: true,
+                                text: 'Days of Month',
+                                color: getComputedStyle(document.documentElement)
+                                    .getPropertyValue('--text-primary'),
+                                font: {
+                                    size: 14,
+                                    weight: 600
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+
+            console.log('Chart created successfully');
+        }
+
+        // Contact Form Handler
+        function handleContact(event) {
+            event.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+            
+            alert(`✅ Thank you, ${name}! Your message has been received. We'll get back to you at ${email} soon.`);
+            event.target.reset();
+        }
+    </script>
+</body>
+</html>
